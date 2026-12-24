@@ -1,0 +1,6 @@
+surface,albedo,absorbed_gwh_km2_day
+asphalt,0.08,5.52
+concrete,0.28,4.32
+grass,0.25,4.50
+cool_pave,0.45,3.30
+cool_roof,0.7,1.80

@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { absorbedGwhPerKm2, heatSavedGwh } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('5 urban surfaces present', () => assert.equal(data.surfaces.length, 5));
+test('asphalt 0.08 absorbs 5.52 GWh/km2 at 6 kWh/m2', () => assert.ok(Math.abs(absorbedGwhPerKm2(0.08, 6) - 5.52) < 1e-9));
+test('cool roof 0.70 absorbs 1.80 GWh/km2', () => assert.ok(Math.abs(absorbedGwhPerKm2(0.70, 6) - 1.80) < 1e-9));
+test('1 km2 asphalt -> cool roof sheds 3.72 GWh/day', () => assert.ok(Math.abs(heatSavedGwh(1, 0.08, 0.70, 6) - 3.72) < 1e-9));
+test('perfect mirror albedo=1 absorbs 0', () => assert.equal(absorbedGwhPerKm2(1.0, 6), 0));
+test('asphalt absorbs > 3x cool white roof', () => assert.ok(absorbedGwhPerKm2(0.08, 6) / absorbedGwhPerKm2(0.70, 6) > 3));
+test('saved heat scales linearly with area', () => assert.equal(heatSavedGwh(10, 0.1, 0.6, 6) / heatSavedGwh(5, 0.1, 0.6, 6), 2));
+test('no albedo increase saves zero', () => assert.equal(heatSavedGwh(5, 0.5, 0.3, 6), 0));
+test('insolation scales absorbed linearly', () => assert.equal(absorbedGwhPerKm2(0.2, 8) / absorbedGwhPerKm2(0.2, 4), 2));
+test('asphalt lowest albedo in dataset', () => assert.ok(data.surfaces[0].albedo < data.surfaces[4].albedo));
+test('all albedos in (0, 1)', () => data.surfaces.forEach(s => assert.ok(s.albedo > 0 && s.albedo < 1)));
+test('10 km2 asphalt absorbs > 50 GWh/day', () => assert.ok(10 * absorbedGwhPerKm2(0.08, 6) > 50));

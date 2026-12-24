@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Calculator · Urban Asphalt Thermal-Battery Math</title>
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero" style="padding-bottom:0">
+  <div class="kicker">Interactive Lab · #349 · Extreme earth & weird hydrology</div>
+  <h1>Dial urban surface albedo & city area (km²)</h1>
+</section>
+<div class="calc">
+  <aside class="card side">
+<div class="ctl"><label>Surface albedo α <span class="v" id="l-a"></span></label><input id="r-a" type="range" min="0.05" max="0.80" step="0.05" value="0.10"></div>
+<div class="ctl"><label>Daily insolation (kWh/m²) <span class="v" id="l-s"></span></label><input id="r-s" type="range" min="3" max="8" step="0.5" value="6"></div>
+<div class="ctl"><label>Area converted (km²) <span class="v" id="l-ar"></span></label><input id="r-ar" type="range" min="1" max="20" step="1" value="5"></div></aside>
+  <section>
+    <div class="kpis" id="ck" style="margin-bottom:16px"></div>
+    <div class="card panel">
+      <h3 id="cc-title">Solar heat rejected vs. absorbed (GWh/day per km²)</h3>
+      <div id="cc"></div>
+    </div>
+  </section>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { absorbedGwhPerKm2, heatSavedGwh } from './js/model.js';
+renderChrome({ brandMain: "Midnight City Heat", brandSub: "Surface Albedo & Stored Joules", repo: "https://github.com/sanh2o/urban-heat-island-night-asphalt-battery", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'calc', footerHtml: '<span>Zero-LLM browser math</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const ra=document.getElementById('r-a'), rs=document.getElementById('r-s'), rar=document.getElementById('r-ar');
+function render(){
+  const a=+ra.value, s=+rs.value, ar=+rar.value;
+  document.getElementById('l-a').textContent=`${a.toFixed(2)}`;
+  document.getElementById('l-s').textContent=`${s.toFixed(1)} kWh/m²`;
+  document.getElementById('l-ar').textContent=`${ar} km²`;
+  const ab=absorbedGwhPerKm2(a,s)*ar, rej=ar*s*a;
+  document.getElementById('ck').innerHTML=`<div class="kpi warn"><b>${ab.toFixed(1)} GWh</b><span>Absorbed / day</span></div><div class="kpi good"><b>${rej.toFixed(1)} GWh</b><span>Reflected / day</span></div><div class="kpi"><b>${Math.round((1-a)*100)}%</b><span>Heat trapped</span></div><div class="kpi"><b>${heatSavedGwh(ar,0.08,a,s).toFixed(1)} GWh</b><span>Saved vs. asphalt</span></div>`;
+  const host=clear(document.getElementById('cc')),W=560,H=145,sx=scale(0,ar*s*1.05,125,W-50);
+  const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},host);
+  const y=48, wa=sx(ab)-125, wr=sx(rej)-125;
+  text(g,117,y+20,'Daily sun',{'text-anchor':'end','font-size':11});
+  svg('rect',{x:125,y,width:Math.max(2,wa),height:34,fill:COL.terra},g);
+  svg('rect',{x:125+Math.max(2,wa),y,width:Math.max(2,wr),height:34,fill:COL.teal},g);
+  text(g,125,y-10,`Absorbed: ${ab.toFixed(1)} GWh  ·  Reflected: ${rej.toFixed(1)} GWh`,{class:'lbl'});
+}
+[ra,rs,rar].forEach(e=>{e.addEventListener('input',render);e.addEventListener('change',render);});
+render();
+;(() => {
+  const sync = () => {
+    const qs = new URLSearchParams();
+    document.querySelectorAll('input[type="range"],select').forEach((el, i) => qs.set(el.id || `p${i}`, el.value));
+    if ([...qs.keys()].length) history.replaceState(null, '', `?${qs.toString()}`);
+  };
+  document.querySelectorAll('input[type="range"],select').forEach((el) => {
+    el.addEventListener('input', sync);
+    el.addEventListener('change', sync);
+  });
+})();
+</script>
+</body></html>

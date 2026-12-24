@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Urban Asphalt Thermal-Battery Math</title>
+<meta name="description" content="How many kilowatt-hours of sunlight does 1 km² of black asphalt store and dump back into the city at night?">
+<meta property="og:title" content="Urban Asphalt Thermal-Battery Math">
+<meta property="og:image" content="og-card.png">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero">
+  <div class="kicker">Tier 3 Audit · #349 · Extreme earth & weird hydrology · IndiaEarthAtlas · IN / AE / US / JP / FR</div>
+  <h1>How many kilowatt-hours of sunlight does 1 km² of black asphalt store and dump back into the city at night?</h1>
+  <p class="thesis" id="thesis">Computing baseline from open parameters...</p>
+</section>
+<div class="kpis" id="kpis"></div>
+<div class="card panel" style="margin:16px 0">
+  <h3>Daytime solar heat absorbed per km² (GWh/day at 6 kWh/m² sun)</h3>
+  <div id="chart"></div>
+  <p class="small" style="margin:8px 0 0;color:var(--muted)" id="chart-note">Switching 1 km² from black asphalt (α=0.08) to cool high-albedo surface (α=0.65) sheds 3.42 GWh/day of solar heat.</p>
+</div>
+<div class="card panel">
+  <div class="sec-h"><h3 style="margin:0">Urban paving & roof albedo comparison</h3><a class="small" href="calculator.html">Open interactive lab →</a></div>
+  <div class="tbl"><table id="tbl"></table></div>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { absorbedGwhPerKm2, heatSavedGwh } from './js/model.js';
+renderChrome({ brandMain: "Midnight City Heat", brandSub: "Surface Albedo & Stored Joules", repo: "https://github.com/sanh2o/urban-heat-island-night-asphalt-battery", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'home', footerHtml: '<span>Open-data &amp; first-principles audit</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const rows=data.surfaces.map(s=>({...s,gwh:absorbedGwhPerKm2(s.albedo,6)}));
+const sav=heatSavedGwh(1,0.08,0.70,6);
+document.getElementById('thesis').innerHTML = `Black roads turn cities into slow-release storage heaters. Under <strong>6 kWh/m² summer sun</strong>, <strong>1 km² of fresh asphalt absorbs ${rows[0].gwh.toFixed(2)} GWh/day</strong> — coating it to cool-white (α=0.70) bounces <strong>${sav.toFixed(2)} GWh/day</strong> straight back to space.`;
+document.getElementById('kpis').innerHTML = `<div class="kpi warn"><b>${rows[0].gwh.toFixed(2)} GWh</b><span>Asphalt / km²·day</span></div><div class="kpi"><b>${rows[1].gwh.toFixed(2)} GWh</b><span>Concrete / km²·day</span></div><div class="kpi good"><b>${rows[4].gwh.toFixed(2)} GWh</b><span>Cool roof / km²·day</span></div><div class="kpi good"><b>${sav.toFixed(2)} GWh</b><span>Rejected / km²·day</span></div>`;
+const W=680, H=215, sx=scale(0, 6.5, 225, W-75);
+const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},document.getElementById('chart'));
+rows.forEach((r,i)=>{const y=14+i*38;text(g,217,y+17,r.label,{'text-anchor':'end','font-size':10.5});const b=svg('rect',{x:225,y:y+2,width:sx(r.gwh)-225,height:22,rx:3,fill:r.albedo<0.2?COL.terra:r.albedo<0.4?COL.ochre:COL.teal},g);text(g,sx(r.gwh)+6,y+17,`${r.gwh.toFixed(2)} GWh`,{class:'lbl'});hover(b,`<b>${r.label}</b><br>Absorbs ${Math.round((1-r.albedo)*100)}% of sun`);});
+document.getElementById('tbl').innerHTML = `<thead><tr><th>Surface</th><th class="num">Albedo</th><th class="num">Absorbed</th><th class="num">GWh / km²·d</th></tr></thead><tbody>`+rows.map(r=>`<tr><td>${r.label}</td><td class="num">${r.albedo.toFixed(2)}</td><td class="num">${Math.round((1-r.albedo)*100)}%</td><td class="num">${r.gwh.toFixed(2)}</td></tr>`).join('')+`</tbody>`;
+</script>
+</body></html>
